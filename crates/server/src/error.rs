@@ -5,8 +5,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use db::models::{
-    execution_process::ExecutionProcessError, repo::RepoError, scratch::ScratchError,
-    session::SessionError, workspace::WorkspaceError,
+    automation::AutomationError, execution_process::ExecutionProcessError, repo::RepoError,
+    scratch::ScratchError, session::SessionError, workspace::WorkspaceError,
 };
 use deployment::{DeploymentError, RelayHostsNotConfigured, RemoteClientNotConfigured};
 use executors::{command::CommandBuildError, executors::ExecutorError};
@@ -44,6 +44,8 @@ pub enum ApiError {
     #[error(transparent)]
     ExecutionProcess(#[from] ExecutionProcessError),
     #[error(transparent)]
+    Automation(#[from] AutomationError),
+    #[error(transparent)]
     GitService(#[from] GitServiceError),
     #[error(transparent)]
     GitHost(#[from] GitHostError),
@@ -77,6 +79,8 @@ pub enum ApiError {
     Conflict(String),
     #[error("Forbidden: {0}")]
     Forbidden(String),
+    #[error("Not found: {0}")]
+    NotFound(String),
     #[error("Too many requests: {0}")]
     TooManyRequests(String),
     #[error("Payload too large")]
@@ -372,6 +376,22 @@ impl IntoResponse for ApiError {
             }
             ApiError::ExecutionProcess(_) => ErrorInfo::internal("ExecutionProcessError"),
 
+            ApiError::Automation(AutomationError::InvalidExport(msg)) => {
+                ErrorInfo::bad_request("AutomationError", msg.clone())
+            }
+            ApiError::Automation(AutomationError::InvalidTransition { .. }) => {
+                ErrorInfo::conflict("AutomationError", self.to_string())
+            }
+            ApiError::Automation(AutomationError::NotFound) => {
+                ErrorInfo::not_found("AutomationError", "Workflow run not found.")
+            }
+            ApiError::Automation(AutomationError::Json(_)) => {
+                ErrorInfo::bad_request("AutomationError", "Invalid native workflow JSON.")
+            }
+            ApiError::Automation(AutomationError::Database(_)) => {
+                ErrorInfo::internal("AutomationError")
+            }
+
             ApiError::GitService(GitServiceError::MergeConflicts { message, .. }) => {
                 ErrorInfo::conflict("GitServiceError", message.clone())
             }
@@ -464,6 +484,7 @@ impl IntoResponse for ApiError {
             ApiError::Forbidden(msg) => {
                 ErrorInfo::with_status(StatusCode::FORBIDDEN, "ForbiddenError", msg.clone())
             }
+            ApiError::NotFound(msg) => ErrorInfo::not_found("NotFound", msg.clone()),
             ApiError::TooManyRequests(msg) => ErrorInfo::with_status(
                 StatusCode::TOO_MANY_REQUESTS,
                 "TooManyRequests",

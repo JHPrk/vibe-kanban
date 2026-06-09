@@ -208,6 +208,100 @@ export interface OrganizationBillingStatusResponse {
   } | null;
 }
 
+export interface NativeWorkflowImportSummary {
+  workflowRuns: number;
+  workflowSteps: number;
+  verificationRuns: number;
+  automationProfiles: number;
+  auditEvents: number;
+}
+
+export interface WorkflowRunRecord {
+  id: string;
+  sourceRunId: string;
+  projectId: string | null;
+  repoId: string | null;
+  targetBranch: string | null;
+  status: string;
+  startedAt: string | null;
+  updatedAt: string | null;
+  completedAt: string | null;
+  parentIssueId: string | null;
+  parentSimpleId: string | null;
+  configPath: string | null;
+  payload: unknown;
+}
+
+export interface WorkflowStepRecord {
+  id: string;
+  workflowRunId: string;
+  issueIndex: number | null;
+  issueTitle: string | null;
+  stepKey: string;
+  label: string | null;
+  status: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  error: string | null;
+  idempotencyKey: string | null;
+  resourceIssueId: string | null;
+  resourceWorkspaceId: string | null;
+  resourceSessionId: string | null;
+  resourcePrUrl: string | null;
+  resources: unknown;
+  payload: unknown;
+}
+
+export interface VerificationRunRecord {
+  id: string;
+  workflowRunId: string;
+  issueIndex: number | null;
+  issueTitle: string | null;
+  kind: string;
+  provider: string | null;
+  status: string;
+  profileKind: string | null;
+  profileName: string | null;
+  prUrl: string | null;
+  failureCategory: string | null;
+  failureReason: string | null;
+  logPath: string | null;
+  summaryPath: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  artifacts: unknown;
+  payload: unknown;
+}
+
+export interface AutomationProfileRecord {
+  id: string;
+  version: number;
+  projectId: string | null;
+  repoId: string | null;
+  sourceRunId: string | null;
+  exportedAt: string | null;
+  payload: unknown;
+}
+
+export interface WorkflowAuditEventRecord {
+  id: string;
+  workflowRunId: string;
+  sourceRunId: string | null;
+  actor: string | null;
+  action: string;
+  eventCreatedAt: string | null;
+  details: unknown;
+  payload: unknown;
+}
+
+export interface WorkflowRunDetail {
+  run: WorkflowRunRecord;
+  steps: WorkflowStepRecord[];
+  verificationRuns: VerificationRunRecord[];
+  automationProfiles: AutomationProfileRecord[];
+  auditEvents: WorkflowAuditEventRecord[];
+}
+
 // Special handler for Result-returning endpoints
 const handleApiResponseAsResult = async <T, E>(
   response: Response
@@ -393,6 +487,66 @@ export const sessionsApi = {
       body: JSON.stringify(data),
     });
     return handleApiResponse<Session>(response);
+  },
+};
+
+export const automationRunsApi = {
+  getAll: async (): Promise<WorkflowRunRecord[]> => {
+    const response = await makeRequest('/api/automation-runs');
+    return handleApiResponse<WorkflowRunRecord[]>(response);
+  },
+
+  getById: async (workflowRunId: string): Promise<WorkflowRunDetail> => {
+    const response = await makeRequest(`/api/automation-runs/${workflowRunId}`);
+    return handleApiResponse<WorkflowRunDetail>(response);
+  },
+
+  getByIssue: async (issueId: string): Promise<WorkflowRunDetail[]> => {
+    const response = await makeRequest(
+      `/api/automation-runs/by-issue/${issueId}`
+    );
+    return handleApiResponse<WorkflowRunDetail[]>(response);
+  },
+
+  getByWorkspace: async (workspaceId: string): Promise<WorkflowRunDetail[]> => {
+    const response = await makeRequest(
+      `/api/automation-runs/by-workspace/${workspaceId}`
+    );
+    return handleApiResponse<WorkflowRunDetail[]>(response);
+  },
+
+  importExport: async (
+    payload: unknown
+  ): Promise<NativeWorkflowImportSummary> => {
+    const response = await makeRequest('/api/automation-runs/import', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return handleApiResponse<NativeWorkflowImportSummary>(response);
+  },
+
+  pause: async (workflowRunId: string): Promise<WorkflowRunDetail> => {
+    const response = await makeRequest(
+      `/api/automation-runs/${workflowRunId}/pause`,
+      { method: 'POST' }
+    );
+    return handleApiResponse<WorkflowRunDetail>(response);
+  },
+
+  resume: async (workflowRunId: string): Promise<WorkflowRunDetail> => {
+    const response = await makeRequest(
+      `/api/automation-runs/${workflowRunId}/resume`,
+      { method: 'POST' }
+    );
+    return handleApiResponse<WorkflowRunDetail>(response);
+  },
+
+  cancel: async (workflowRunId: string): Promise<WorkflowRunDetail> => {
+    const response = await makeRequest(
+      `/api/automation-runs/${workflowRunId}/cancel`,
+      { method: 'POST' }
+    );
+    return handleApiResponse<WorkflowRunDetail>(response);
   },
 };
 

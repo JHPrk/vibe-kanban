@@ -34,6 +34,7 @@ import {
   closeKanbanIssueComposer,
   useKanbanIssueComposer,
 } from '@/shared/stores/useKanbanIssueComposerStore';
+import { AutomationRunsSectionContainer } from './AutomationRunsSectionContainer';
 
 interface WorkspaceSessionPanelProps {
   workspaceId: string;
@@ -279,6 +280,11 @@ function WorkspaceSessionPanel({
                   </button>
                 </div>
               </div>
+
+              <AutomationRunsSectionContainer
+                workspaceId={workspaceId}
+                compact
+              />
 
               {workspaceWithSession ? (
                 <div className="flex flex-1 min-h-0 overflow-hidden justify-center">

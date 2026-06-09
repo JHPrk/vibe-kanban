@@ -20,6 +20,7 @@ import { IssueCommentsSectionContainer } from './IssueCommentsSectionContainer';
 import { IssueSubIssuesSectionContainer } from './IssueSubIssuesSectionContainer';
 import { IssueRelationshipsSectionContainer } from './IssueRelationshipsSectionContainer';
 import { IssueWorkspacesSectionContainer } from './IssueWorkspacesSectionContainer';
+import { AutomationRunsSectionContainer } from './AutomationRunsSectionContainer';
 import {
   KanbanIssuePanel,
   type IssueFormData,
@@ -1097,7 +1098,10 @@ export function KanbanIssuePanelContainer({
         <WYSIWYGEditor {...props} localAttachments={localAttachments} />
       )}
       renderWorkspacesSection={(issueId) => (
-        <IssueWorkspacesSectionContainer issueId={issueId} />
+        <>
+          <IssueWorkspacesSectionContainer issueId={issueId} />
+          <AutomationRunsSectionContainer issueId={issueId} />
+        </>
       )}
       renderRelationshipsSection={(issueId) => (
         <IssueRelationshipsSectionContainer issueId={issueId} />
